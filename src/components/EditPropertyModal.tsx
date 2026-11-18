@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { X, Upload, MapPin, Plus, Trash2 } from 'lucide-react';
+import { X, MapPin, Plus, Trash2 } from 'lucide-react';
+import FileDropZone from './FileDropZone';
 import { supabase, edgeFn } from '../lib/supabase';
 import { resizeImageForUpload } from '../lib/resizeImage';
 import { internalizeRemoteUrl, isExternalUrl } from '../lib/remoteImage';
@@ -150,20 +151,16 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
   // Hero image
   const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
   const [heroPreview, setHeroPreview] = useState(property.hero_image_url ?? '');
-  const heroInputRef = useRef<HTMLInputElement>(null);
 
   // Brochure
   const [brochureFile, setBrochureFile] = useState<File | null>(null);
   const [brochureUrl, setBrochureUrl] = useState(property.brochure_url ?? '');
-  const brochureInputRef = useRef<HTMLInputElement>(null);
 
   // Additional photos (new only — existing are already in storage)
   const [newPhotoFiles, setNewPhotoFiles] = useState<File[]>([]);
-  const photosInputRef = useRef<HTMLInputElement>(null);
 
   // Floor plans (new only — existing are managed from the detail-page lightbox)
   const [newFloorPlanFiles, setNewFloorPlanFiles] = useState<File[]>([]);
-  const floorPlansInputRef = useRef<HTMLInputElement>(null);
 
   // Suites — pre-populate from existing
   const [suites, setSuites] = useState<SuiteRow[]>(
@@ -604,29 +601,16 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
                 style={inpStyle}
                 value={heroPreview}
                 onChange={e => setHeroPreview(e.target.value)}
-                placeholder="Paste image URL or upload below"
+                placeholder="Paste image URL, or drop / upload below"
                 {...inpFocus}
               />
             )}
-            <input
-              ref={heroInputRef}
-              type="file"
+            <FileDropZone
               accept="image/*"
-              className="hidden"
-              onChange={e => {
-                const f = e.target.files?.[0];
-                if (f) { setHeroImageFile(f); setHeroPreview(URL.createObjectURL(f)); }
-              }}
+              label={heroPreview ? 'Replace image' : 'Upload image'}
+              hint="Drag & drop an image, or click to browse"
+              onFiles={([f]) => { setHeroImageFile(f); setHeroPreview(URL.createObjectURL(f)); }}
             />
-            <button
-              onClick={() => heroInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-              style={{ backgroundColor: '#f0ede8', color: '#3a4a47', border: '1px solid #dedad3' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#e5e1d8')}
-              onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#f0ede8')}
-            >
-              <Upload className="w-3 h-3" /> {heroPreview ? 'Replace image' : 'Upload image'}
-            </button>
           </div>
 
           {/* Additional Photos */}
@@ -648,23 +632,13 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
                 ))}
               </div>
             )}
-            <input
-              ref={photosInputRef}
-              type="file"
+            <FileDropZone
               accept="image/*"
               multiple
-              className="hidden"
-              onChange={e => setNewPhotoFiles(prev => [...prev, ...Array.from(e.target.files ?? [])].slice(0, 10))}
+              label="Add photos"
+              hint="Drag & drop images, or click to browse"
+              onFiles={files => setNewPhotoFiles(prev => [...prev, ...files].slice(0, 10))}
             />
-            <button
-              onClick={() => photosInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-              style={{ backgroundColor: '#f0ede8', color: '#3a4a47', border: '1px solid #dedad3' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#e5e1d8')}
-              onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#f0ede8')}
-            >
-              <Upload className="w-3 h-3" /> Add photos
-            </button>
           </div>
 
           {/* Floor Plans */}
@@ -686,23 +660,13 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
                 ))}
               </div>
             )}
-            <input
-              ref={floorPlansInputRef}
-              type="file"
+            <FileDropZone
               accept="image/*"
               multiple
-              className="hidden"
-              onChange={e => setNewFloorPlanFiles(prev => [...prev, ...Array.from(e.target.files ?? [])].slice(0, 10))}
+              label="Add floor plans"
+              hint="Drag & drop images, or click to browse"
+              onFiles={files => setNewFloorPlanFiles(prev => [...prev, ...files].slice(0, 10))}
             />
-            <button
-              onClick={() => floorPlansInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-              style={{ backgroundColor: '#f0ede8', color: '#3a4a47', border: '1px solid #dedad3' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#e5e1d8')}
-              onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#f0ede8')}
-            >
-              <Upload className="w-3 h-3" /> Add floor plans
-            </button>
           </div>
 
           {/* Brochure */}
@@ -721,26 +685,16 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
                 style={inpStyle}
                 value={brochureUrl}
                 onChange={e => setBrochureUrl(e.target.value)}
-                placeholder="Paste link or upload below"
+                placeholder="Paste link, or drop / upload below"
                 {...inpFocus}
               />
             )}
-            <input
-              ref={brochureInputRef}
-              type="file"
+            <FileDropZone
               accept=".pdf,application/pdf"
-              className="hidden"
-              onChange={e => { const f = e.target.files?.[0]; if (f) { setBrochureFile(f); setBrochureUrl(''); } }}
+              label={brochureFile || brochureUrl ? 'Replace brochure' : 'Upload brochure'}
+              hint="Drag & drop a PDF, or click to browse"
+              onFiles={([f]) => { setBrochureFile(f); setBrochureUrl(''); }}
             />
-            <button
-              onClick={() => brochureInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-              style={{ backgroundColor: '#f0ede8', color: '#3a4a47', border: '1px solid #dedad3' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#e5e1d8')}
-              onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#f0ede8')}
-            >
-              <Upload className="w-3 h-3" /> {brochureUrl ? 'Replace brochure' : 'Upload brochure'}
-            </button>
           </div>
 
           {/* Map Location */}

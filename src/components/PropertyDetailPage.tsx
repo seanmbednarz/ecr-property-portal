@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Heart, MessageSquare, MapPin, ExternalLink, ChevronLeft, ChevronRight, Download, Upload, X, ZoomIn, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Heart, MessageSquare, MapPin, ExternalLink, ChevronLeft, ChevronRight, Download, X, ZoomIn, Pencil, Trash2 } from 'lucide-react';
+import FileDropZone from './FileDropZone';
 import { Property, Client, Suite } from '../types';
 import ECRLogo from '../assets/ECR_Logo.svg';
 import { safeHttpUrl } from '../lib/placeholders';
@@ -339,7 +340,6 @@ export default function PropertyDetailPage({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [uploadingBrochure, setUploadingBrochure] = useState(false);
   const [brochureError, setBrochureError] = useState('');
-  const brochureInputRef = useRef<HTMLInputElement>(null);
   const suites = property.suites ?? [];
   const leaseSuites = suites.filter(s => !isSaleSuite(s));
   const saleSuites = suites.filter(isSaleSuite);
@@ -372,9 +372,7 @@ export default function PropertyDetailPage({
     else setImgIdx(i => Math.min(i, remaining - 1));
   }, [lightboxImages, imgIdx, storedPhotos, remove]);
 
-  async function handleBrochureUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handleBrochureUpload(file: File) {
     setBrochureError('');
     setUploadingBrochure(true);
     try {
@@ -401,7 +399,6 @@ export default function PropertyDetailPage({
       setBrochureError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploadingBrochure(false);
-      if (brochureInputRef.current) brochureInputRef.current.value = '';
     }
   }
 
@@ -675,24 +672,14 @@ export default function PropertyDetailPage({
               )}
               {isAdmin && (
                 <>
-                  <input
-                    ref={brochureInputRef}
-                    type="file"
-                    accept="application/pdf"
-                    className="hidden"
-                    onChange={handleBrochureUpload}
-                  />
-                  <button
-                    onClick={() => brochureInputRef.current?.click()}
+                  <FileDropZone
+                    accept=".pdf,application/pdf"
+                    compact
                     disabled={uploadingBrochure}
-                    className="flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ border: '1px dashed #c8c3b8', color: '#7a8a87', backgroundColor: 'transparent' }}
-                    onMouseEnter={(e) => { if (!uploadingBrochure) { e.currentTarget.style.borderColor = '#879792'; e.currentTarget.style.color = '#3a4a47'; } }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#c8c3b8'; e.currentTarget.style.color = '#7a8a87'; }}
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingBrochure ? 'Uploading…' : property.brochure_url ? 'Replace Brochure' : 'Upload Brochure'}
-                  </button>
+                    label={uploadingBrochure ? 'Uploading…' : property.brochure_url ? 'Replace Brochure' : 'Upload Brochure'}
+                    hint={uploadingBrochure ? undefined : 'Drag & drop a PDF, or click'}
+                    onFiles={([f]) => handleBrochureUpload(f)}
+                  />
                   {brochureError && (
                     <p className="text-xs text-center" style={{ color: '#d41f27' }}>{brochureError}</p>
                   )}
