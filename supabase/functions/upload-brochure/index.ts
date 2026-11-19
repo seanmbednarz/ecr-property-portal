@@ -79,13 +79,32 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const path = `${slug}.pdf`;
+  // Brochures can be a PDF or a single PNG/JPEG flyer image. The extension in
+  // the stored path follows the file type so browsers open it correctly.
+  const name = (file.name || "").toLowerCase();
+  const type = (file.type || "").toLowerCase();
+  let ext: string;
+  let contentType: string;
+  if (type === "image/png" || name.endsWith(".png")) {
+    ext = "png"; contentType = "image/png";
+  } else if (type === "image/jpeg" || type === "image/jpg" || /\.jpe?g$/.test(name)) {
+    ext = "jpg"; contentType = "image/jpeg";
+  } else if (type === "application/pdf" || name.endsWith(".pdf") || !type) {
+    ext = "pdf"; contentType = "application/pdf";
+  } else {
+    return new Response(JSON.stringify({ error: "Brochure must be a PDF, PNG or JPEG" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
+  }
+
+  const path = `${slug}.${ext}`;
   const arrayBuffer = await file.arrayBuffer();
 
   // Upload using service role — bypasses RLS
   const { error: uploadError } = await admin.storage
     .from("brochures")
-    .upload(path, arrayBuffer, { contentType: "application/pdf", upsert: true });
+    .upload(path, arrayBuffer, { contentType, upsert: true });
 
   if (uploadError) {
     return new Response(JSON.stringify({ error: uploadError.message }), {

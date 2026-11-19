@@ -10,6 +10,7 @@ import PropertyDocuments from './PropertyDocuments';
 import { propertyTypesOf, listingStatusOf, statusColor, isSaleSuite, salePriceOf, suiteTypeLabel, suiteTypeColor } from '../lib/propertyMeta';
 import { supabase, edgeFn } from '../lib/supabase';
 import { formatAddress } from '../lib/geocode';
+import { BROCHURE_ACCEPT } from '../lib/brochure';
 
 function BrokerAvatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
   const initials = name.split(' ').filter(w => /^[A-Z]/.test(w)).map(w => w[0]).slice(0, 2).join('');
@@ -673,11 +674,11 @@ export default function PropertyDetailPage({
               {isAdmin && (
                 <>
                   <FileDropZone
-                    accept=".pdf,application/pdf"
+                    accept={BROCHURE_ACCEPT}
                     compact
                     disabled={uploadingBrochure}
                     label={uploadingBrochure ? 'Uploading…' : property.brochure_url ? 'Replace Brochure' : 'Upload Brochure'}
-                    hint={uploadingBrochure ? undefined : 'Drag & drop a PDF, or click'}
+                    hint={uploadingBrochure ? undefined : 'Drag & drop a PDF, PNG or JPEG, or click'}
                     onFiles={([f]) => handleBrochureUpload(f)}
                   />
                   {brochureError && (

@@ -2,6 +2,7 @@ import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import { Property, Broker, Suite } from '../types';
 import { formatAddress } from './geocode';
 import { isSaleSuite, salePriceOf } from './propertyMeta';
+import { isImageBrochureUrl } from './brochure';
 
 // Optional cover photo. Resolved with import.meta.glob rather than a direct
 // import so the build still succeeds when the file isn't there — drop an image
@@ -441,9 +442,22 @@ export async function buildTourPackage(input: TourPackageInput): Promise<TourPac
       const res = await fetch(url);
       if (!res.ok) throw new Error(`${res.status}`);
       const bytes = await res.arrayBuffer();
-      const donor = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const pages = await pdf.copyPages(donor, donor.getPageIndices());
-      pages.forEach(p => pdf.addPage(p));
+      const type = (res.headers.get('content-type') || '').toLowerCase();
+      if (type.startsWith('image/') || isImageBrochureUrl(url)) {
+        // Image flyer: put it on its own letter-size page, scaled to fit.
+        const isPng = type === 'image/png' || /\.png(\?|#|$)/i.test(url);
+        const img = isPng ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+        const pageW = img.width >= img.height ? 792 : 612;
+        const pageH = img.width >= img.height ? 612 : 792;
+        const scale = Math.min(pageW / img.width, pageH / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        const page = pdf.addPage([pageW, pageH]);
+        page.drawImage(img, { x: (pageW - w) / 2, y: (pageH - h) / 2, width: w, height: h });
+      } else {
+        const donor = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        const pages = await pdf.copyPages(donor, donor.getPageIndices());
+        pages.forEach(p => pdf.addPage(p));
+      }
       flyersIncluded.push(s.property.name);
     } catch {
       flyersFailed.push(s.property.name);

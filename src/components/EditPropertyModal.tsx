@@ -4,6 +4,7 @@ import FileDropZone from './FileDropZone';
 import { supabase, edgeFn } from '../lib/supabase';
 import { resizeImageForUpload } from '../lib/resizeImage';
 import { internalizeRemoteUrl, isExternalUrl } from '../lib/remoteImage';
+import { BROCHURE_ACCEPT, brochureExt } from '../lib/brochure';
 import { Property, Client, SuiteListingType } from '../types';
 import { PROPERTY_TYPES, LISTING_STATUSES, statusColor, SUITE_LISTING_TYPES } from '../lib/propertyMeta';
 import { AddressSuggestion, searchAddresses, geocodeAddress } from '../lib/geocode';
@@ -32,7 +33,8 @@ interface SuiteRow {
 
 async function uploadFile(bucket: string, path: string, file: File): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
-  const resized = await resizeImageForUpload(file);
+  // Brochure images stay full size so flyer text remains readable.
+  const resized = bucket === 'brochures' ? file : await resizeImageForUpload(file);
   if (resized !== file) path = path.replace(/\.[^./\\]+$/, '.jpg'); // resized output is always jpeg
   file = resized;
   const form = new FormData();
@@ -221,7 +223,7 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
       // Brochure
       let finalBrochureUrl = brochureUrl || property.brochure_url || null;
       if (brochureFile) {
-        finalBrochureUrl = await uploadFile('brochures', `${slug}.pdf`, brochureFile) ?? finalBrochureUrl;
+        finalBrochureUrl = await uploadFile('brochures', `${slug}.${brochureExt(brochureFile)}`, brochureFile) ?? finalBrochureUrl;
       }
 
       // Internalize pasted external links into our own storage (best-effort:
@@ -671,7 +673,7 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
 
           {/* Brochure */}
           <div>
-            <label className={labelCls} style={labelStyle}>Brochure (PDF)</label>
+            <label className={labelCls} style={labelStyle}>Brochure (PDF, PNG or JPEG)</label>
             {brochureFile ? (
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg mb-2" style={{ backgroundColor: '#f0ede8', border: '1px solid #dedad3' }}>
                 <span className="text-xs font-medium truncate flex-1" style={{ color: '#3a4a47' }}>{brochureFile.name}</span>
@@ -690,9 +692,9 @@ export default function EditPropertyModal({ property, onClose, onSaved, onDelete
               />
             )}
             <FileDropZone
-              accept=".pdf,application/pdf"
+              accept={BROCHURE_ACCEPT}
               label={brochureFile || brochureUrl ? 'Replace brochure' : 'Upload brochure'}
-              hint="Drag & drop a PDF, or click to browse"
+              hint="Drag & drop a PDF, PNG or JPEG, or click to browse"
               onFiles={([f]) => { setBrochureFile(f); setBrochureUrl(''); }}
             />
           </div>
