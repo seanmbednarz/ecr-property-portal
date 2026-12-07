@@ -284,6 +284,8 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
   // Nothing shows in the All Clients view or for a client with no brokers.
   const activeClientId = effectiveClientId();
   const selectedClient = clients.find(c => c.id === activeClientId) ?? null;
+  // Client set to one pin color: no type colors, no over-budget blue.
+  const uniformPins = selectedClient?.color_pins_by_type === false;
 
   // Open the edit modal with the RAW property (all suites), never the
   // client-filtered copy — otherwise saving while "viewing as" a client
@@ -342,9 +344,9 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
   // still applies.
   const clientProperties = useMemo(() => properties
     .filter(inScope)
-    .map(p => activeClientId ? forClient(p, activeClientId) : p)
+    .map(p => activeClientId ? forClient(p, activeClientId, uniformPins) : p)
     .sort((a, b) => a.name.localeCompare(b.name)),
-    [properties, activeClientId, inScope]);
+    [properties, activeClientId, inScope, uniformPins]);
 
   const filtered = useMemo(() => properties
     // Per-client suite visibility: when viewing as a client, hide suites
@@ -355,7 +357,7 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
     // about suites, and a suite tagged for someone else must not be able to
     // pull its property into a client's results — that would leak the suite's
     // existence through the result count.
-    .map(p => activeClientId ? forClient(p, activeClientId) : p)
+    .map(p => activeClientId ? forClient(p, activeClientId, uniformPins) : p)
     .filter(p => {
       if (!inScope(p)) return false;
       if (showFavoritesOnly && !favorites.has(p.id)) return false;
@@ -389,7 +391,7 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
       if (sortKey === 'lng_desc') return (b.lng ?? -180) - (a.lng ?? -180);
       if (sortKey === 'lng_asc') return (a.lng ?? -180) - (b.lng ?? -180);
       return 0;
-    }), [properties, activeClientId, inScope, showFavoritesOnly, favorites, typeFilter, filters, searchQuery, sortKey]);
+    }), [properties, activeClientId, inScope, showFavoritesOnly, favorites, typeFilter, filters, searchQuery, sortKey, uniformPins]);
 
   // Which suites actually satisfied a suite-level filter, so the cards can mark
   // them. null means no suite-level filter is on and nothing should be marked.
@@ -658,6 +660,7 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
                 typeFilter={typeFilter}
                 propertyTypes={propertyTypes}
                 isAdmin={isAdmin}
+                uniformPins={uniformPins}
                 matchedSuiteIds={matchedSuiteIds}
                 filtersActive={anyFilterOn}
                 onSelect={p => setSelectedProperty(prev => prev?.id === p.id ? null : p)}
@@ -681,6 +684,7 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
                 typeFilter={typeFilter}
                 propertyTypes={propertyTypes}
                 isAdmin={isAdmin}
+                uniformPins={uniformPins}
                 matchedSuiteIds={matchedSuiteIds}
                 filtersActive={anyFilterOn}
                 onSelect={setDetailProperty}
@@ -702,6 +706,7 @@ export default function Dashboard({ userEmail, profile }: DashboardProps) {
                 properties={filtered}
                 selectedId={selectedProperty?.id ?? null}
                 onSelect={p => setSelectedProperty(prev => prev?.id === p.id ? null : p)}
+                uniformPins={uniformPins}
                 officeLocation={
                   selectedClient?.office_lat != null && selectedClient?.office_lng != null
                     ? { lat: selectedClient.office_lat, lng: selectedClient.office_lng, address: selectedClient.office_address ?? '' }

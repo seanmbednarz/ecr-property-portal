@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Property } from '../types';
-import { OVER_BUDGET_COLOR } from '../lib/propertyMeta';
+import { OVER_BUDGET_COLOR, UNIFORM_PIN_COLOR } from '../lib/propertyMeta';
 
 const CARTO_VOYAGER = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
 const DEFAULT_CENTER: [number, number] = [-97.743057, 30.267153];
@@ -19,7 +19,8 @@ const TYPE_COLORS: Record<string, string> = {
 };
 const DEFAULT_PIN_COLOR = '#383b3b';
 
-function pinColor(type: string, overBudget = false): string {
+function pinColor(type: string, overBudget = false, uniform = false): string {
+  if (uniform) return UNIFORM_PIN_COLOR;
   if (overBudget) return OVER_BUDGET_COLOR;
   return TYPE_COLORS[type] ?? DEFAULT_PIN_COLOR;
 }
@@ -152,9 +153,11 @@ interface MapViewProps {
   selectedId: string | null;
   onSelect: (p: Property) => void;
   officeLocation?: OfficeLocation | null;
+  /** Every pin one color, no over-budget blue, no type legend. */
+  uniformPins?: boolean;
 }
 
-export default function MapView({ properties, selectedId, onSelect, officeLocation }: MapViewProps) {
+export default function MapView({ properties, selectedId, onSelect, officeLocation, uniformPins = false }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<Map<string, MarkerEntry>>(new Map());
@@ -208,7 +211,7 @@ export default function MapView({ properties, selectedId, onSelect, officeLocati
       const valid = properties.filter(p => p.lat != null && p.lng != null);
       valid.forEach((p, i) => {
         const isSelected = p.id === selectedIdRef.current;
-        const color = pinColor(p.property_type, p.over_budget);
+        const color = pinColor(p.property_type, p.over_budget, uniformPins);
         const { el, pinWrapper, pinInner, pinTail } = createMarkerElement(i + 1, color, isSelected);
 
         el.addEventListener('click', (e) => {
@@ -238,7 +241,7 @@ export default function MapView({ properties, selectedId, onSelect, officeLocati
     } else {
       m.once('load', addMarkers);
     }
-  }, [properties]);
+  }, [properties, uniformPins]);
 
   // Add/update/remove office location marker
   useEffect(() => {
@@ -315,7 +318,7 @@ export default function MapView({ properties, selectedId, onSelect, officeLocati
 
   const mapped = properties.filter(p => p.lat != null && p.lng != null);
   const mappedCount = mapped.length;
-  const shownTypes = Array.from(new Set(mapped.filter(p => !p.over_budget).map(p => p.property_type)));
+  const shownTypes = uniformPins ? [] : Array.from(new Set(mapped.filter(p => !p.over_budget).map(p => p.property_type)));
   const overBudgetCount = mapped.filter(p => p.over_budget).length;
 
   return (

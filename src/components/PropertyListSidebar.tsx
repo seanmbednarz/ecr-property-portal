@@ -1,7 +1,7 @@
 import { Heart, MessageSquare, MapPin, Building, Pencil } from 'lucide-react';
 import { Property } from '../types';
 import { usePropertyPhotos } from '../hooks/usePropertyPhotos';
-import { OVER_BUDGET_COLOR } from '../lib/propertyMeta';
+import { OVER_BUDGET_COLOR, UNIFORM_PIN_COLOR } from '../lib/propertyMeta';
 
 interface PropertyListSidebarProps {
   properties: Property[];
@@ -11,6 +11,8 @@ interface PropertyListSidebarProps {
   typeFilter: string;
   propertyTypes: string[];
   isAdmin?: boolean;
+  /** Every index badge one color, matching the map. */
+  uniformPins?: boolean;
   /** Suites that satisfied a suite-level filter; null when none is active. */
   matchedSuiteIds?: Set<string> | null;
   /** True when something is narrowing the list, so "none" can offer a reset. */
@@ -47,6 +49,7 @@ export default function PropertyListSidebar({
   typeFilter,
   propertyTypes,
   isAdmin,
+  uniformPins = false,
   matchedSuiteIds,
   filtersActive,
   onSelect,
@@ -123,7 +126,7 @@ export default function PropertyListSidebar({
                 className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold mt-0.5"
                 style={selectedId === p.id
                   ? { backgroundColor: '#d41f27', color: 'white' }
-                  : { backgroundColor: p.over_budget ? OVER_BUDGET_COLOR : typeColor(p.property_type), color: 'white' }
+                  : { backgroundColor: uniformPins ? UNIFORM_PIN_COLOR : p.over_budget ? OVER_BUDGET_COLOR : typeColor(p.property_type), color: 'white' }
                 }
               >
                 {i + 1}

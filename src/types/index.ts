@@ -81,6 +81,8 @@ export interface Client {
   office_address: string | null;
   office_lat: number | null;
   office_lng: number | null;
+  // false = every map pin one color, no over-budget blue, no legend.
+  color_pins_by_type?: boolean;
   created_at: string;
   brokers?: Broker[];
   lead_broker_id?: string | null;

@@ -100,15 +100,18 @@ export function suitesForClient<T extends { client_ids?: string[] | null }>(
 // viewed. Overrides the property-type color so it stands out on the map.
 export const OVER_BUDGET_COLOR = '#2563eb';
 
+// Pin/badge color for every property when a client has type colors turned off.
+export const UNIFORM_PIN_COLOR = '#383b3b';
+
 // A property as one client sees it: only their suites, plus whether it's been
 // flagged over budget for them (drawn as a blue pin on the map).
 export function forClient<P extends {
   suites?: { client_ids?: string[] | null }[];
   over_budget_client_ids?: string[];
-}>(p: P, clientId: string): P & { over_budget: boolean } {
+}>(p: P, clientId: string, uniformPins = false): P & { over_budget: boolean } {
   return {
     ...p,
     suites: suitesForClient(p.suites ?? [], clientId),
-    over_budget: (p.over_budget_client_ids ?? []).includes(clientId),
+    over_budget: !uniformPins && (p.over_budget_client_ids ?? []).includes(clientId),
   };
 }

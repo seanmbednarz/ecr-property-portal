@@ -45,6 +45,7 @@ function ClientModal({ client, brokers, onClose, onSaved, onDelete }: ClientModa
   const [officeAddress, setOfficeAddress] = useState(client?.office_address ?? '');
   const [officeLat, setOfficeLat] = useState(client?.office_lat != null ? String(client.office_lat) : '');
   const [officeLng, setOfficeLng] = useState(client?.office_lng != null ? String(client.office_lng) : '');
+  const [colorPinsByType, setColorPinsByType] = useState(client?.color_pins_by_type ?? true);
   const [geoSuggestions, setGeoSuggestions] = useState<AddressSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -188,6 +189,7 @@ function ClientModal({ client, brokers, onClose, onSaved, onDelete }: ClientModa
         office_address: officeAddress.trim() || null,
         office_lat: officeLat !== '' ? parseFloat(officeLat) : null,
         office_lng: officeLng !== '' ? parseFloat(officeLng) : null,
+        color_pins_by_type: colorPinsByType,
       };
 
       let savedClient: Client;
@@ -386,6 +388,15 @@ function ClientModal({ client, brokers, onClose, onSaved, onDelete }: ClientModa
             </div>
             <p className="text-xs mt-1.5" style={{ color: '#9aaba8' }}>Shown as a star pin on the map when viewing this client.</p>
           </div>
+
+          {/* Map pin colors */}
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" className="mt-0.5 accent-[#d41f27]" checked={colorPinsByType} onChange={e => setColorPinsByType(e.target.checked)} />
+            <span>
+              <span className="block text-sm font-semibold" style={{ color: '#3a4a47' }}>Color map pins by property type</span>
+              <span className="block text-xs" style={{ color: '#9aaba8' }}>Turn off to show every pin in one color, with no over-budget blue and no legend.</span>
+            </span>
+          </label>
 
           {/* Company Logo */}
           <div>
