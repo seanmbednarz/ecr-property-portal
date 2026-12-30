@@ -81,6 +81,7 @@ Deno.serve(async (req: Request) => {
   // Create the auth user, or update the password if it already exists.
   let userId: string | null = null;
   let created = false;
+  let existing = null as null | { role: string; broker_id: string | null; client_id: string | null };
   const { data: createData, error: createErr } = await admin.auth.admin.createUser({
     email,
     password,
@@ -98,6 +99,20 @@ Deno.serve(async (req: Request) => {
     }
     if (!found) return json({ error: createErr.message }, 500);
     userId = found.id;
+
+    const { data: existingProfile, error: existingErr } = await admin
+      .from("profiles")
+      .select("role, broker_id, client_id")
+      .eq("id", userId)
+      .maybeSingle();
+    if (existingErr) return json({ error: existingErr.message }, 500);
+    existing = existingProfile;
+
+    // Brokers may only reset client logins, never an admin's or a broker's.
+    if (callerRole !== "admin" && existing?.role !== "client") {
+      return json({ error: "Forbidden: not permitted to change this login" }, 403);
+    }
+
     const { error: updErr } = await admin.auth.admin.updateUserById(userId, {
       password,
       email_confirm: true,
@@ -110,9 +125,20 @@ Deno.serve(async (req: Request) => {
 
   // Force the profile to the intended role + link, overriding the
   // handle_new_user default (which keys role off the @ecrtx.com domain).
+  // Exception: an existing admin (e.g. one who is also a broker) stays an
+  // admin and keeps any links this request doesn't set. Demoting an admin is
+  // only done explicitly, from the Team page.
+  const profile = existing?.role === "admin"
+    ? {
+      id: userId,
+      role: "admin",
+      broker_id: broker_id ?? existing.broker_id,
+      client_id: client_id ?? existing.client_id,
+    }
+    : { id: userId, role, broker_id, client_id };
   const { error: profErr } = await admin
     .from("profiles")
-    .upsert({ id: userId, role, broker_id, client_id }, { onConflict: "id" });
+    .upsert(profile, { onConflict: "id" });
   if (profErr) return json({ error: profErr.message }, 500);
 
   return json({ ok: true, user_id: userId, created });
